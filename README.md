@@ -1,6 +1,9 @@
 # Quantum ESPRESSO DFT+U+V hands-on
 
-Webinar material for 10 December 2026. Open `content/index.md` for the lessons.
+Webinar material for 10 December 2026.
+
+[Read the hands-on material](https://enccs.github.io/quantum-espresso-dft-u-v/).
+Open `content/index.md` for the lesson sources.
 The setup episode covers Arrhenius, Leonardo and LUMI. The scientific examples link to the MARVEL repository. The job examples use CPU QE for SCF and HP. Arrhenius and LUMI CPU execution is checked. The Leonardo Spack build, CoO relaxation and CoO/MnO SCF/full HP checks pass. Validation records are kept in the workspace management files. CPU setup and job commands use machine tabs; optional GPU builds are in an appendix.
 
 ## Build the material
@@ -30,3 +33,9 @@ The LUMI-derived EasyConfigs have their own GPLv3 licence in `content/examples/e
 The downloadable MR3004 source patch retains QE's GPL licence in `content/examples/easybuild/LICENSE.QE`. Recipe bundles include their own licence and provenance notes.
 
 The example pages give the task, upstream reference, job commands and output locations. Scientific explanations remain in the upstream handout. Do not add discussion questions, performance comparisons or custom example-file downloads.
+
+## GitHub Pages
+
+The Pages workflow builds directory and single-page HTML with Python 3.13.
+Pushes to `main` deploy the directory site, with the single-page version under
+`singlehtml/`. Pull requests build the lessons without deployment.
