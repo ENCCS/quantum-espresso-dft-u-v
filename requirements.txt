@@ -1,0 +1,6 @@
+Sphinx==8.2.3
+furo==2025.12.19
+myst-nb==1.4.0
+sphinx-lesson==0.8.20
+sphinx-evita==0.3.1b0
+sphinxcontrib-jquery==4.1

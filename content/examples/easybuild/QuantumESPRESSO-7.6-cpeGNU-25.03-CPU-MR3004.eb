@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Adapted LUMI EasyConfig; see LICENSE.LUMI and README.md in this directory.
+# Adapted from Lumi-supercomputer/LUMI-EasyBuild-contrib at
+# 276874f40b6793402c134c1eba2de16cd4fcf51f, CPU QE 7.5 recipe.
+# QE 7.6 release, updated source checksum/submodule pin and GPU option interface.
+easyblock = 'CMakeMake'
+
+name =          'QuantumESPRESSO'
+version =       '7.6'
+versionsuffix = '-CPU-MR3004'
+
+homepage = 'https://www.quantum-espresso.org'
+
+whatis = [
+    'Description: QuantumESPRESSO is a suite of codes for electronic structure calculations based on DFT, plane wave and pseudopotentials'
+]
+
+description = """
+Quantum ESPRESSO  is an integrated suite of computer codes
+for electronic-structure calculations and materials modeling at the nanoscale.
+It is based on density-functional theory, plane waves, and pseudopotentials
+(both norm-conserving and ultrasoft).
+
+In case you experience crashes with OpenMP runs, you may want to experience
+with the OMP_STACKSIZE environment variable. The default size is rather small
+(depending on ulimit -s) and you may need a bigger value, e.g., the rather
+extreme
+export OMP_STACKSIZE=1G
+"""
+
+toolchain = {'name': 'cpeGNU', 'version': '25.03'}
+toolchainopts = {'usempi': True, 'openmp': True}
+
+# Details taken from https://github.com/easybuilders/easybuild-easyconfigs/blob/develop/easybuild/easyconfigs/q/QuantumESPRESSO/QuantumESPRESSO-7.5-foss-2025b.eb
+# Check hashes inside external/submodule_commit_hash_records when making file for new version
+# _lapack_hash = '12d825396fcef1e0a1b27be9f119f9e554621e55'   # should not use this one I guess
+_mbd_hash = '89a3cc199c0a200c9f0f688c3229ef6b9a8d63bd'
+_devxlib_hash = 'a6b89ef77b1ceda48e967921f1f5488d2df9226d'
+_fox_hash = '3453648e6837658b747b895bb7bef4b1ed2eac40'
+# d3q pin from QE 7.6 external/submodule_commit_hash_records.
+_d3q_hash = '6e5f97816af439702196c248ec2ad0092c561b89'
+_qe_gipaw_hash = '717e55c36f28c512d232321adb10d5a66d3e1072'
+_qmcpack_hash = 'f72ab25fa4ea755c1b4b230ae8074b47d5509c70'
+_w90_hash = '1d6b187374a2d50b509e5e79e2cab01a79ff7ce1'
+
+
+sources = [
+    {
+        'filename': 'q-e-qe-%(version)s.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/qe-%(version)s && tar xzvf %s --strip-components=1 -C $_',
+        'source_urls': ['https://gitlab.com/QEF/q-e/-/archive/qe-%(version)s'],
+    },
+]
+
+# QEF MR3004, source commit 4bbc0c43470bd0e60d32a9d149423c1e56efd8bb.
+patches = ['QuantumESPRESSO-7.6-MR3004.patch']
+
+checksums = [
+    {'q-e-qe-7.6.tar.gz': '945c8f16ab330c8f0b30f4de1a9a088b85038476fcd819394e641f4d2d8b7d51'},
+    # Seven git-generated submodule archives; retained .git metadata varies.
+    *([None] * 7),
+    '94402a84bf2b86aad4819d51fb71cb16a95af4393bd20e269063298a6d4b5ca6',  # MR3004 patch
+]
+
+_github_repos = [
+    ('github', 'libmbd', 'libmbd', _mbd_hash, 'mbd'),
+    ('gitlab', 'max-centre/components', 'devicexlib', _devxlib_hash, 'devxlib'),
+    ('github', 'anharmonic', 'd3q', _d3q_hash, 'd3q'),
+    ('github', 'pietrodelugas', 'fox', _fox_hash, 'fox'),
+    ('github', 'dceresoli', 'qe-gipaw', _qe_gipaw_hash, 'qe-gipaw'),
+    ('github', 'QMCPACK', 'pw2qmcpack', _qmcpack_hash, 'pw2qmcpack'),
+    ('github', 'wannier-developers', 'wannier90', _w90_hash, 'wannier90'),
+]
+
+# Gzip reduces packaging cost of retained Git metadata; source pins are unchanged.
+for _provider, _owner, _repo, _commit, _name in _github_repos:
+    sources.append({
+        'filename':        f'{_name}-{_commit[:8]}.tar.gz',
+        'git_config': {
+            'url':         f'https://{_provider}.com/{_owner}',
+            'repo_name':    _repo,
+            'commit':       _commit,
+            'clone_into':   _name,
+            'keep_git_dir': True, # Need to keep the .git dir as the configure process uses this.
+        },
+        'extract_cmd': 'cd qe-%(version)s/external && tar -xvf %s',
+    })
+
+builddependencies = [
+    ('buildtools', '', '%(toolchain_version)s', True),
+]
+
+dependencies = [
+    ('cray-hdf5-parallel', EXTERNAL_MODULE),
+    ('cray-fftw',          EXTERNAL_MODULE),
+    ('ELPA',               '2025.06.001', '-CPU'),
+    ('libxc',              '7.0.0', '-FHC'),
+]
+
+local_submodules = [
+    'mbd', 'devxlib', 'fox', 'd3q', 'qe-gipaw', 'pw2qmcpack', 'wannier90'
+]
+
+# Optional GIPAW/D3q/QMCPACK plugins are outside the Hubbard exercises.
+# GIPAW at the inherited pin fails against this FoX interface; keep the core suite.
+local_plugins = []
+
+configopts = ' '.join([
+    '-DQE_ENABLE_MPI=ON',
+    '-DQE_ENABLE_OPENMP=ON',
+    '-DQE_GPU=""',
+    '-DQE_ENABLE_SCALAPACK=ON',
+    # Cray ftn wrappers supply LibSci; avoid separate serial/MPI LibSci copies.
+    '-DBLAS_LIBRARIES="-lm"',
+    '-DLAPACK_LIBRARIES="-lm"',
+    '-DSCALAPACK_LIBRARIES="-lm"',
+    # Use QE 7.6's built-in XML parser; inherited FoX failed HP restart reading.
+    '-DQE_ENABLE_FOX=OFF',
+    '-DQE_ENABLE_HDF5=ON',
+    '-DQE_ENABLE_LIBXC=ON',
+    '-DQE_ENABLE_ELPA=ON',
+    # Match ELPA's OpenMP variant to QE; serial ELPA pulls serial LibSci too.
+    '-DELPA_LIBRARIES="$EBROOTELPA/lib/libelpa_openmp.so"',
+    '-DELPA_INCLUDE_DIRS="$EBROOTELPA/include/elpa_openmp-2025.06.001"',
+    '-DELPA_Fortran_MODS_DIR="$EBROOTELPA/include/elpa_openmp-2025.06.001/modules"',
+    '-DELPA_VERSION=2025.06.001',
+    '-DQE_ENABLE_PLUGINS="%s"' % ';'.join(local_plugins),
+    '-DQE_CLOCK_SECONDS=ON',
+    '-DBUILD_SHARED_LIBS=OFF',
+])
+
+# Uncomment the next line for debug purposes.
+#maxparallel = 1
+
+postinstallcmds = [
+    'mkdir -p %(installdir)s/share/licenses/%(name)s',
+    'cd %(start_dir)s && cp License README.md %(installdir)s/share/licenses/%(name)s',
+]
+
+sanity_check_paths = {
+    'files': ['bin/pw.x', 'bin/hp.x', 'bin/bands.x', 'bin/projwfc.x'],
+    'dirs':  [''],
+}
+
+moduleclass = 'chem'

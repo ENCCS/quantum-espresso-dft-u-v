@@ -1,0 +1,67 @@
+# created by Luca Marsella (CSCS)
+# adapted for LUMI by the LUMI User Support Team
+# adapted for Arrhenius by Johan Hellsvik (KCSC)
+
+easyblock = 'CMakeMake'
+
+name = 'QuantumESPRESSO'
+version = '7.6'
+versionsuffix = '-MR3004'
+
+homepage = 'https://www.quantum-espresso.org/'
+
+description = """
+Quantum ESPRESSO is an integrated suite of computer codes for
+electronic-structure calculations and materials modeling at the nanoscale. It is
+based on density-functional theory, plane waves, and pseudopotentials (both
+norm-conserving and ultrasoft).
+"""
+
+docurls = [
+    'User guide: https://www.quantum-espresso.org/Doc/user_guide/',
+]
+
+toolchain = {'name': 'nvmpichcnvpl', 'version': '25.9'}
+toolchainopts = {'openmp': True, 'opt': True, 'pic': True, 'usempi': True}
+
+sources = ['https://gitlab.com/QEF/q-e/-/archive/qe-%(version_major)s.%(version_minor)s/q-e-qe-%(version_major)s.%(version_minor)s.tar.gz']
+
+patches = ['QuantumESPRESSO-7.6-MR3004.patch']
+checksums = [
+    '945c8f16ab330c8f0b30f4de1a9a088b85038476fcd819394e641f4d2d8b7d51',
+    '94402a84bf2b86aad4819d51fb71cb16a95af4393bd20e269063298a6d4b5ca6',
+]
+
+builddependencies = [
+    ('CMake', '4.4.0'),
+]
+
+dependencies = [
+    ('libxc', '7.0.0'),
+    ('HDF5', '1.14.6'),
+    ('CUDA', '12.9.1'),
+]
+
+configopts  = '-DQE_ENABLE_LIBXC=1 '
+configopts += '-DQE_ENABLE_OPENMP=1 '
+configopts += '-DQE_ENABLE_HDF5=1 '
+configopts += '-DQE_GPU="openacc;cuda" -DQE_GPU_ARCHS="sm_90" '
+configopts += '-DBLAS_LIBRARIES="/software/sse2/el9_gh200/easybuild/prefix/software/NVPL/25.5/lib/libnvpl_blas_lp64_seq.so.0" '
+configopts += '-DLAPACK_LIBRARIES="/software/sse2/el9_gh200/easybuild/prefix/software/NVPL/25.5/lib/libnvpl_lapack_lp64_seq.so.0" '
+configopts += '-DFFTW3_ROOT="/software/sse2/el9_gh200/easybuild/prefix/software/NVPL/25.5/lib" '
+configopts += '-DFFTW3_DOUBLE="/software/sse2/el9_gh200/easybuild/prefix/software/NVPL/25.5/lib/libnvpl_fftw.so" '
+configopts += '-DFFTW3_INCLUDE_DIRS="/software/sse2/el9_gh200/easybuild/prefix/software/NVPL/25.5/include" '
+configopts += '-DQE_FFTW_VENDOR="NVPL" '
+
+# Standard executables only; EPW is outside the Hubbard exercises.
+buildopts = 'all'
+
+## Validated separately with the pinned Hubbard exercises under Slurm.
+runtest = False
+
+sanity_check_paths = {
+    'files': ['bin/pw.x', 'bin/hp.x', 'bin/projwfc.x', 'bin/bands.x', 'bin/plotband.x', 'bin/dos.x'],
+    'dirs': [''],
+}
+
+moduleclass = 'chem'

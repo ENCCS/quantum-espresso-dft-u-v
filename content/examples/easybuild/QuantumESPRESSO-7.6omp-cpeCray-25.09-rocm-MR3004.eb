@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Adapted from the pinned LUMI 7.5 AMD recipe; tag qe-7.6omp reports 8.0dev internally.
+#DOC Rather bare-bones version of Quantum ESPRESSO compiled with OpenMP offload for the LUMI GPUs.
+#DOC Note that performance with ROCm 6 is far from optimal. Better performance is expected ones ROCm 7
+#DOC becomes available on LUMI.
+#DOC Contributed by the [EPICURE project](https://epicure-hpc.eu/).
+easyblock = 'ConfigureMake'
+
+local_ROCm_version =         '6.4.4'
+
+name =          'QuantumESPRESSO'
+version =       '7.6omp'
+versionsuffix = '-rocm-MR3004'
+
+homepage = 'https://www.quantum-espresso.org'
+
+whatis = [
+    'Description: Quantum ESPRESSO is a suite of codes for electronic structure calculations based on DFT, plane wave and pseudopotentials'
+]
+
+description = """
+Quantum ESPRESSO is an integrated suite of computer codes
+for electronic-structure calculations and materials modeling at the nanoscale.
+It is based on density-functional theory, plane waves, and pseudopotentials
+(both norm-conserving and ultrasoft).
+
+This build uses the OpenMP 5 GPU-offload branch of Quantum ESPRESSO for AMD
+GPUs, built with the Cray compiler and GPU-aware MPI on LUMI-G.
+Pinned tag qe-7.6omp; its source version string is 8.0dev, not a pristine QE 7.6 release.
+"""
+
+# CCE 20.0.0 is associated with the 25.09 CPE.
+toolchain = {'name': 'cpeCray', 'version': '25.09'}
+toolchainopts = {'usempi': True, 'openmp': True}
+
+_qe_commit = '1999eb555853c39f9a38090e4ea2142ecd8d2849'
+
+# Required by:
+#   make pw
+#     -> pwlibs
+#        -> mods/libla
+#           -> libmbd/libdevx
+_mbd_hash = '89a3cc199c0a200c9f0f688c3229ef6b9a8d63bd'
+_devxlib_hash = 'a6b89ef77b1ceda48e967921f1f5488d2df9226d'
+
+sources = [
+    {
+        'filename': f'q-e-omp-repository-{_qe_commit}.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/qe-%(version)s && tar xzvf %s --strip-components=1 -C $_',
+        'source_urls': [
+            f'https://gitlab.com/QEF/q-e-omp-repository/-/archive/{_qe_commit}'
+        ],
+    },
+    {
+        'filename': f'mbd-{_mbd_hash}.tar.gz',
+        'git_config': {
+            'url': 'https://github.com/libmbd',
+            'repo_name': 'libmbd',
+            'commit': _mbd_hash,
+            'clone_into': 'mbd',
+            'keep_git_dir': True,
+        },
+        'extract_cmd': 'cd qe-%(version)s/external && tar -xvf %s',
+    },
+    {
+        'filename': f'devxlib-{_devxlib_hash}.tar.gz',
+        'git_config': {
+            'url': 'https://gitlab.com/max-centre/components',
+            'repo_name': 'devicexlib',
+            'commit': _devxlib_hash,
+            'clone_into': 'devxlib',
+            'keep_git_dir': True,
+        },
+        'extract_cmd': 'cd qe-%(version)s/external && tar -xvf %s',
+    },
+]
+
+# The pinned port has the same unfixed read_ns routine as QE 7.6.
+patches = ['QuantumESPRESSO-7.6-MR3004.patch']
+checksums = [
+    '9a84026f5fda4f6831df0ccbff724d772f3dbbeb66cd68f80476a9bc3ea50d40',
+    None, None,  # Git-generated submodule archives.
+    '94402a84bf2b86aad4819d51fb71cb16a95af4393bd20e269063298a6d4b5ca6',  # MR3004 patch
+]
+
+builddependencies = [
+    ('buildtools', '', '%(toolchain_version)s', True),
+]
+
+dependencies = [
+    ('cray-hdf5-parallel', EXTERNAL_MODULE),
+    ('cray-fftw',          EXTERNAL_MODULE),
+    ('rocm',               local_ROCm_version, '', SYSTEM),
+]
+
+# Match the compiler workaround from the supplied LUMI environment.
+preconfigopts = (
+    'module load lumi-CrayPath && export CRAY_CCE_OPT_ARGS="--passes=default<O1>" && '
+)
+
+# The same CCE workaround must also be present during compilation.
+prebuildopts = (
+    'module load lumi-CrayPath && export CRAY_CCE_OPT_ARGS="--passes=default<O1>" && '
+)
+
+# Upstream OpenMP-5 GPU configuration for Cray + AMD GPU + GPU-aware MPI.
+configopts = (
+    "ARCH=craype "
+    "CPP='cpp -traditional-cpp' "
+    "CPPFLAGS='-D__CLOCK_SECONDS' "
+    "--with-gpu=openmp "
+    "--enable-omp_mpi_gpu "
+    "--with-rocm=$EBROOTROCM "
+    "--with-hdf5=yes "
+    "--with-scalapack=yes"
+)
+
+buildopts = 'pw'
+
+sanity_check_paths = {
+    'files': ['bin/pw.x'],
+    'dirs':  [''],
+}
+
+postinstallcmds = [
+    'mkdir -p %(installdir)s/share/licenses/%(name)s',
+    'cd %(start_dir)s && cp License README.md %(installdir)s/share/licenses/%(name)s',
+]
+
+moduleclass = 'chem'
