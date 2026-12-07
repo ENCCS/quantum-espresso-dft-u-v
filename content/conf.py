@@ -34,7 +34,7 @@ copyright = (
 
 from pathlib import Path
 HERE = Path(__file__).parent
-extensions = ["sphinxcontrib.jquery", "sphinx_lesson", "sphinx_evita.css", "myst_nb"]
+extensions = ["sphinxcontrib.jquery", "sphinx_lesson", "sphinx_evita.css", "myst_nb", "sphinx_design"]
 nb_execution_mode = "off"
 myst_enable_extensions = ["colon_fence", "attrs_inline"]
 exclude_patterns = ["_build", ".DS_Store", "**/README.md"]

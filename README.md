@@ -1,7 +1,7 @@
 # Quantum ESPRESSO DFT+U+V hands-on
 
 Webinar material for 10 December 2026. Open `content/index.md` for the lessons.
-The setup episode covers Arrhenius, Leonardo and LUMI. The scientific examples link to the MARVEL repository. The job examples use CPU QE for SCF and HP. Arrhenius execution is checked; Leonardo remains documentation-based. The updated LUMI MR3004 builds pass, with runtime validation recorded in the workspace management files.
+The setup episode covers Arrhenius, Leonardo and LUMI. The scientific examples link to the MARVEL repository. The job examples use CPU QE for SCF and HP. Arrhenius and LUMI CPU execution is checked. The Leonardo Spack build, CoO relaxation and CoO/MnO SCF/full HP checks pass. Validation records are kept in the workspace management files. CPU setup and job commands use machine tabs; optional GPU builds are in an appendix.
 
 ## Build the material
 

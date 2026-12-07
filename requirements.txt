@@ -4,3 +4,4 @@ myst-nb==1.4.0
 sphinx-lesson==0.8.20
 sphinx-evita==0.3.1b0
 sphinxcontrib-jquery==4.1
+sphinx-design==0.8.0

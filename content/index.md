@@ -32,6 +32,14 @@ short-tutorials/s01e02
 short-tutorials/s01e03
 ```
 
+```{toctree}
+:caption: Appendices
+:maxdepth: 1
+:titlesonly:
+
+appendices/gpu-builds
+```
+
 ## Credits and licenses
 
 This material uses the ENCCS lesson template at commit
